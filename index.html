@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Links - OS Home Screen</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Font Awesome for crisp icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    /* ==========================================================================
+       【カスタマイズ設定エリア (CSS変数)】
+       後から背景画像を変更したい場合は、以下のURLを書き換えてください。
+       ========================================================================== */
+    :root {
+      /* ロック画面（初期表示）のフルスクリーンイラスト・画像URL */
+      --lock-wallpaper: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop');
+      /* ホーム画面（アプリ一覧）の壁紙URL（同じ画像にしてブラーをかけるとiOS風になります） */
+      --home-wallpaper: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop');
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+
+    /* 背景壁紙レイヤー */
+    .wallpaper-bg {
+      position: fixed;
+      inset: 0;
+      background-image: var(--home-wallpaper);
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.8s ease;
+      z-index: 0;
+    }
+
+    /* 背景MP4動画レイヤー共通 */
+    .bg-video-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    /* ホーム画面表示時は背景を少し拡大＆ブラーさせてアイコンを見やすくする */
+    body.unlocked .wallpaper-bg {
+      transform: scale(1.08);
+      filter: blur(18px) brightness(0.82);
+    }
+
+    /* ==========================================================================
+       ロック画面（初期表示のフルスクリーンイラスト）
+       ========================================================================== */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background-image: var(--lock-wallpaper);
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+      will-change: transform, opacity;
+      cursor: grab;
+    }
+
+    #lock-screen:active {
+      cursor: grabbing;
+    }
+
+    /* ロック解除時：上へスライドアウト＆フェードアウト */
+    body.unlocked #lock-screen {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ロック画面の上下グラデーションオーバーレイ（文字の視認性向上） */
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.28) 0%,
+        rgba(0, 0, 0, 0.02) 35%,
+        rgba(0, 0, 0, 0.05) 70%,
+        rgba(0, 0, 0, 0.45) 100%
+      );
+      pointer-events: none;
+    }
+
+    /* ロック画面時計のテキストシャドウ */
+    .lock-clock-shadow {
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    /* スワイプ促進アニメーション */
+    @keyframes floatUp {
+      0%, 100% { transform: translateY(0); opacity: 0.75; }
+      50% { transform: translateY(-8px); opacity: 1; }
+    }
+    .swipe-hint-anim {
+      animation: floatUp 2.2s infinite ease-in-out;
+    }
+
+    /* ==========================================================================
+       ホーム画面（iOS / iPadOS風グリッド）
+       ========================================================================== */
+    #home-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      /* 初期状態：下に少し下がって透明＆縮小 */
+      transform: translateY(70px) scale(0.94);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+      will-change: transform, opacity;
+    }
+
+    /* ロック解除時：下から動的にスライドしながらフェードイン出現 */
+    body.unlocked #home-screen {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* アプリアイコンの角丸（iOS Squircle風） */
+    .app-squircle {
+      border-radius: 22.5%;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    }
+
+    .app-item:hover .app-squircle {
+      transform: scale(1.08) translateY(-2px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.32), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .app-item:active .app-squircle {
+      transform: scale(0.92);
+      transition-duration: 0.1s;
+    }
+
+    /* アプリアイコン下のラベル（添付画像のような白いドロップシャドウ文字） */
+    .app-label {
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.5);
+    }
+
+    /* iOS / iPadOS Glassmorphism Dock */
+    .os-dock {
+      background: rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 通知バッジ */
+    .notification-badge {
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* カスタムスクロールバー非表示（ホーム画面内スクロール用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* アプリアイコン出現のスタッガーアニメーション */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    body.unlocked .app-item-anim {
+      animation: popIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* ==========================================================================
+       アナログレコードプレーヤー アニメーション＆質感
+       ========================================================================== */
+    @keyframes spinVinyl {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-disc {
+      background:
+        radial-gradient(circle at center, transparent 28%, rgba(255,255,255,0.06) 29%, transparent 30%, rgba(255,255,255,0.05) 36%, transparent 37%, rgba(255,255,255,0.06) 44%, transparent 45%, rgba(255,255,255,0.05) 52%, transparent 53%),
+        conic-gradient(from 45deg, #121316 0deg, #272930 40deg, #111215 95deg, #2a2d35 150deg, #121316 210deg, #252830 275deg, #121316 360deg);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+      animation: spinVinyl 7.5s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .vinyl-disc.is-playing {
+      animation-play-state: running;
+    }
+
+    .tonearm {
+      transform-origin: 82% 16%;
+      transform: rotate(-28deg);
+      transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .tonearm.is-playing {
+      transform: rotate(3deg);
+    }
+
+    /* カスタムレンジスライダー（音声シークバー） */
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.25);
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景壁紙（ホーム画面用：画像＋後からGitHubで差し替え可能なMP4動画） -->
+  <div class="wallpaper-bg" id="wallpaper-bg">
+    <!-- ▼ GitHub上でホーム画面背景にMP4を使う場合、CONFIG.homeVideo に "./home-bg.mp4" を設定すると自動表示されます -->
+    <video id="home-bg-video" class="bg-video-layer hidden" autoplay loop muted playsinline></video>
+  </div>
+
+  <!-- ==========================================================================
+       1. ロック画面（初期表示のフルスクリーンイラスト / MP4動画対応）
+       ========================================================================== -->
+  <section id="lock-screen" aria-label="ロック画面">
+    <!-- ▼ GitHub上でロック画面（トップ画面）背景にMP4を使う場合、CONFIG.coverVideo に "./cover-bg.mp4" を設定すると自動表示されます -->
+    <video id="cover-bg-video" class="bg-video-layer hidden" autoplay loop muted playsinline></video>
+    <div class="lock-overlay"></div>
+
+    <!-- ロック画面上部：ステータス＆鍵アイコン＆日付・時計 -->
+    <div class="relative z-10 w-full flex flex-col items-center pt-10 md:pt-12 px-6">
+      <!-- 鍵アイコン -->
+      <div class="mb-2 text-white/90 text-sm md:text-base">
+        <i class="fa-solid fa-lock" id="lock-icon"></i>
+      </div>
+      <!-- 日付 -->
+      <div id="lock-date" class="text-white/95 text-base md:text-xl font-medium tracking-wide lock-clock-shadow">
+        12月11日 金曜日
+      </div>
+      <!-- 時計 -->
+      <div id="lock-time" class="text-white text-7xl md:text-8xl lg:text-9xl font-bold tracking-tight leading-none mt-1 lock-clock-shadow">
+        17:23
+      </div>
+      <!-- プロフィール名バッジ -->
+      <div id="lock-profile-badge" class="mt-4 px-4 py-1.5 rounded-full bg-black/30 backdrop-blur-md border border-white/25 text-white/95 text-xs md:text-sm font-medium flex items-center gap-2 shadow-lg">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="profile-handle">@osaka_minatoku</span>
+      </div>
+    </div>
+
+    <!-- ロック画面下部：スワイプ／スクロール促進インジケーター -->
+    <div class="relative z-10 w-full flex flex-col items-center pb-5 md:pb-7 px-6">
+      <button id="unlock-trigger" type="button" class="group flex flex-col items-center gap-1.5 text-white/90 hover:text-white focus:outline-none swipe-hint-anim cursor-pointer py-2 px-6">
+        <i class="fa-solid fa-chevron-up text-sm md:text-base opacity-80 group-hover:opacity-100"></i>
+        <span class="text-xs md:text-sm font-medium tracking-wider drop-shadow">
+          上にスワイプ / スクロールして開く
+        </span>
+      </button>
+      <!-- iPhone / iPad ホームバー -->
+      <div class="w-32 md:w-44 h-1.5 bg-white/85 rounded-full mt-2 shadow"></div>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       2. ホーム画面（iOS縦画面 / iPadOS横画面 レスポンシブ）
+       ========================================================================== -->
+  <main id="home-screen" aria-label="ホーム画面">
+    
+    <!-- OS風ステータスバー -->
+    <header class="w-full px-5 md:px-8 pt-2.5 pb-1 flex items-center justify-between text-xs md:text-sm font-semibold text-white/95 z-20 shrink-0">
+      <!-- 左側：時刻＆ロック画面へ戻るボタン -->
+      <div class="flex items-center gap-3">
+        <span id="status-time" class="tracking-tight">14:39</span>
+        <span id="status-date" class="hidden md:inline text-white/80 font-normal">12月10日(木)</span>
+        <button id="lock-btn" type="button" title="ロック画面に戻る" class="ml-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-[11px] font-medium flex items-center gap-1 transition cursor-pointer">
+          <i class="fa-solid fa-lock text-[10px]"></i>
+          <span>カバーへ</span>
+        </button>
+      </div>
+
+      <!-- 右側：Wi-Fi・バッテリー・カスタマイズボタン -->
+      <div class="flex items-center gap-2.5">
+        <!-- 目立たない設定（プレビュー編集）ボタン -->
+        <button id="open-settings-btn" type="button" title="壁紙・リンクをカスタマイズ" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-sliders text-xs"></i>
+        </button>
+        <i class="fa-solid fa-signal text-[11px]"></i>
+        <i class="fa-solid fa-wifi text-[11px]"></i>
+        <div class="flex items-center gap-1">
+          <span class="text-[11px] font-medium hidden sm:inline">100%</span>
+          <i class="fa-solid fa-battery-full text-sm"></i>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツエリア（スマホは縦4列、iPad/PC横画面は広々6〜8列） -->
+    <div id="home-scroll-area" class="flex-1 w-full overflow-y-auto no-scrollbar px-5 sm:px-8 md:px-14 lg:px-20 pt-3 md:pt-6 pb-4 flex flex-col items-center">
+      
+      <!-- iPadOS / iOS ウィジェット風プロフィールカード -->
+      <div class="w-full max-w-5xl mb-5 md:mb-6">
+        <div class="w-full rounded-[24px] md:rounded-[28px] bg-white/20 backdrop-blur-xl border border-white/25 p-4 md:p-5 shadow-lg flex flex-col md:flex-row items-center md:justify-between gap-4">
+          <div class="flex items-center gap-3.5 md:gap-4 w-full md:w-auto">
+            <img id="profile-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop" alt="Avatar" class="w-14 h-14 md:w-16 md:h-16 rounded-2xl object-cover border-2 border-white/50 shadow-md shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 id="profile-name" class="text-base md:text-xl font-bold text-white truncate drop-shadow-sm">大阪市港区ポータル</h1>
+                <span id="home-handle-tag" class="text-xs font-medium text-white/80 bg-white/15 px-2 py-0.5 rounded-full">@osaka_minatoku</span>
+                <i class="fa-solid fa-circle-check text-sky-400 text-xs md:text-sm"></i>
+              </div>
+              <p id="profile-bio" class="text-xs md:text-sm text-white/90 line-clamp-2 mt-1 leading-relaxed">
+                ベイエリア・弁天町・朝潮橋・大阪港の魅力を発信中！音声ラジオや港区ゆかりのサウンドも配信しています⚓️✨
+              </p>
+            </div>
+          </div>
+          <!-- クイックアクション（リンクコピー等） -->
+          <div class="flex items-center gap-2 w-full md:w-auto justify-end shrink-0">
+            <button id="copy-url-btn" type="button" class="flex-1 md:flex-initial px-4 py-2 rounded-xl bg-white/25 hover:bg-white/35 active:scale-95 text-white text-xs md:text-sm font-semibold backdrop-blur-md transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-share-nodes"></i>
+              <span>リンクを共有</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           iOS / iPadOS ウィジェットエリア（音声配信ラジオ ＆ アナログレコードプレーヤー）
+           スマホ縦画面：上下2段スタック / iPad・PC横画面：左右2カラム並列配置
+           ====================================================================== -->
+      <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+        
+        <!-- ウィジェット①：音声配信（ポッドキャスト）ウィジェット -->
+        <section aria-label="音声配信ポッドキャスト" class="rounded-[26px] bg-slate-900/45 backdrop-blur-2xl border border-white/25 p-4 sm:p-5 shadow-xl flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <!-- 番組アートワーク -->
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-md shrink-0 relative overflow-hidden border border-white/30">
+                <i class="fa-solid fa-podcast text-white text-2xl"></i>
+                <span id="pod-live-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-400/25 text-sky-200 border border-sky-300/30">
+                    VOICE RADIO
+                  </span>
+                  <span id="pod-ep-date" class="text-[11px] text-white/70 truncate">2026.12.11 配信</span>
+                </div>
+                <h2 id="pod-ep-title" class="text-sm sm:text-base font-bold text-white truncate mt-1">
+                  #01 弁天町・朝潮橋エリアの最新スポット散歩
+                </h2>
+                <p id="pod-show-name" class="text-xs text-white/75 truncate">
+                  みなとくボイスラジオ / @osaka_minatoku
+                </p>
+              </div>
+            </div>
+
+            <!-- 再生 / 一時停止ボタン -->
+            <button id="pod-play-btn" type="button" aria-label="ポッドキャスト再生・一時停止" class="w-11 h-11 rounded-full bg-white text-slate-900 hover:scale-105 active:scale-95 transition flex items-center justify-center shadow-lg shrink-0 cursor-pointer">
+              <i id="pod-play-icon" class="fa-solid fa-play text-sm ml-0.5"></i>
+            </button>
+          </div>
+
+          <!-- シークバー＆時間表示 -->
+          <div class="mt-4">
+            <input id="pod-seek" type="range" min="0" max="100" value="0" step="0.1" class="ios-slider w-full cursor-pointer">
+            <div class="flex items-center justify-between text-[11px] text-white/75 mt-1 font-mono">
+              <span id="pod-current-time">00:00</span>
+              <span id="pod-status-hint" class="text-[10px] text-sky-200/90 font-sans">タップして音声を再生</span>
+              <span id="pod-duration">03:20</span>
+            </div>
+          </div>
+
+          <!-- エピソード選択バー（定期配信の過去回切り替え） -->
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-xs text-white/80 shrink-0">
+              <i class="fa-solid fa-list-ul text-[11px] text-sky-300"></i>
+              <span>配信回:</span>
+            </div>
+            <select id="pod-episode-select" aria-label="エピソードを選択" class="flex-1 min-w-0 bg-white/15 hover:bg-white/20 text-white text-xs rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none cursor-pointer truncate">
+              <!-- JSでエピソード一覧を生成 -->
+            </select>
+          </div>
+        </section>
+
+        <!-- ウィジェット②：アナログレコードプレーヤー（港区関連楽曲配信） -->
+        <section aria-label="アナログレコードプレーヤー" class="rounded-[26px] bg-stone-900/55 backdrop-blur-2xl border border-white/25 p-4 sm:p-5 shadow-xl flex items-center justify-between gap-4 relative overflow-hidden">
+          
+          <!-- 左側：ターンテーブル（回転レコード盤＆トーンアーム） -->
+          <div class="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0 flex items-center justify-center">
+            <!-- レコード盤本体 -->
+            <div id="vinyl-disc" class="vinyl-disc w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center relative">
+              <!-- センターレーベル（曲ごとに色が変わる） -->
+              <div id="vinyl-label" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 border-2 border-white/40 flex flex-col items-center justify-center text-center p-1 shadow-inner">
+                <span class="text-[7px] font-black tracking-tighter text-white leading-none uppercase">MINATO</span>
+                <span class="text-[6px] font-semibold text-white/90 leading-none mt-0.5">OSAKA</span>
+              </div>
+              <!-- センタースピンドル穴 -->
+              <div class="absolute w-2.5 h-2.5 rounded-full bg-stone-900 border border-white/40"></div>
+            </div>
+
+            <!-- トーンアーム（再生時にレコード盤へ移動） -->
+            <svg id="vinyl-tonearm" class="tonearm absolute -top-1 -right-1 w-14 h-24 pointer-events-none drop-shadow-md" viewBox="0 0 60 100" fill="none">
+              <!-- アーム基部 -->
+              <circle cx="48" cy="16" r="8" fill="#d4d4d8" stroke="#52525b" stroke-width="2"/>
+              <circle cx="48" cy="16" r="3" fill="#27272a"/>
+              <!-- アームシャフト -->
+              <path d="M48 16 L36 62 L24 78" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- カートリッジ（針先） -->
+              <rect x="18" y="74" width="9" height="13" rx="2" transform="rotate(28 18 74)" fill="#f59e0b" stroke="#ffffff" stroke-width="1"/>
+            </svg>
+          </div>
+
+          <!-- 右側：港区サウンド情報＆再生コントロール -->
+          <div class="flex-1 min-w-0 flex flex-col justify-between h-full">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-200 border border-amber-300/30">
+                  MINATO-KU VINYL
+                </span>
+              </div>
+              <h2 id="vinyl-track-title" class="text-sm sm:text-base font-bold text-white truncate mt-1.5">
+                Tempozan Sunset Cruise
+              </h2>
+              <p id="vinyl-track-artist" class="text-xs text-white/75 truncate">
+                Osaka Bay Lo-Fi / 港区サウンドアーカイブ
+              </p>
+            </div>
+
+            <!-- ミニ進行バー -->
+            <div class="mt-2.5">
+              <input id="vinyl-seek" type="range" min="0" max="100" value="0" step="0.1" class="ios-slider w-full cursor-pointer">
+              <div class="flex items-center justify-between text-[10px] text-white/70 mt-0.5 font-mono">
+                <span id="vinyl-current-time">00:00</span>
+                <span id="vinyl-duration">02:45</span>
+              </div>
+            </div>
+
+            <!-- 操作ボタン（前へ / 再生・停止 / 次へ） -->
+            <div class="mt-2 flex items-center justify-between">
+              <span id="vinyl-track-num" class="text-[11px] text-white/65 font-medium">SIDE A · 1/3</span>
+              <div class="flex items-center gap-2">
+                <button id="vinyl-prev-btn" type="button" aria-label="前の曲" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 text-white flex items-center justify-center transition cursor-pointer">
+                  <i class="fa-solid fa-backward-step text-xs"></i>
+                </button>
+                <button id="vinyl-play-btn" type="button" aria-label="レコード再生・一時停止" class="w-10 h-10 rounded-full bg-amber-400 hover:bg-amber-300 text-stone-950 active:scale-90 flex items-center justify-center shadow-md transition cursor-pointer">
+                  <i id="vinyl-play-icon" class="fa-solid fa-play text-xs ml-0.5"></i>
+                </button>
+                <button id="vinyl-next-btn" type="button" aria-label="次の曲" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 text-white flex items-center justify-center transition cursor-pointer">
+                  <i class="fa-solid fa-forward-step text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- アプリアイコングリッド
+           スマホ縦画面: grid-cols-4 (4列)
+           タブレット縦: sm:grid-cols-5 (5列)
+           iPad横・PC大画面: md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 (6〜8列のiPadOSスタイル) -->
+      <div id="app-grid" class="w-full max-w-5xl grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-x-4 gap-y-5 sm:gap-x-6 sm:gap-y-7 md:gap-x-8 md:gap-y-8 justify-items-center">
+        <!-- JavaScriptで動的にアプリアイコンを生成 -->
+      </div>
+
+    </div>
+
+    <!-- ページドット＆下部Dock（すりガラス風） -->
+    <footer class="w-full flex flex-col items-center pb-3 md:pb-5 pt-1 px-4 z-20 shrink-0">
+      <!-- 検索 / ページインジケーター（添付画像風のピル型） -->
+      <div class="mb-3 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/20 flex items-center gap-2 text-[11px] text-white/90 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
+      </div>
+
+      <!-- Dockコンテナ -->
+      <div id="dock-container" class="os-dock rounded-[28px] md:rounded-[34px] px-4 py-3 md:px-6 md:py-3.5 flex items-center justify-center gap-4 sm:gap-5 md:gap-6 max-w-full">
+        <!-- JavaScriptで動的にDockアイコンを生成 -->
+      </div>
+
+      <!-- ホームインジケーターバー -->
+      <div class="w-32 md:w-44 h-1 bg-white/70 rounded-full mt-3"></div>
+    </footer>
+  </main>
+
+  <!-- ==========================================================================
+       3. カスタマイズ＆プレビュー設定モーダル（右上のスライダーアイコンから開閉）
+       ========================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900/95 border border-white/15 rounded-3xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-6 text-white shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <h2 class="text-lg font-bold flex items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles text-sky-400"></i>
+          <span>壁紙・プロフィール変更（プレビュー）</span>
+        </h2>
+        <button id="close-settings-btn" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4 mt-4 text-sm">
+        <div>
+          <label class="block text-white/70 text-xs mb-1">カバーイラスト（ロック画面）画像URL</label>
+          <input id="input-cover-url" type="url" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white focus:outline-none focus:border-sky-400 text-xs">
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" class="preset-bg-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px]" data-url="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop">アート抽象</button>
+            <button type="button" class="preset-bg-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px]" data-url="https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?q=80&w=2000&auto=format&fit=crop">イラスト風絵画</button>
+            <button type="button" class="preset-bg-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px]" data-url="https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=2000&auto=format&fit=crop">幻想的な風景</button>
+            <button type="button" class="preset-bg-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px]" data-url="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=2000&auto=format&fit=crop">ネオンナイト</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-white/70 text-xs mb-1">カバー背景 MP4動画パス / URL（任意・空欄なら画像を表示）</label>
+          <input id="input-cover-video" type="text" placeholder="例: ./cover-bg.mp4" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-white focus:outline-none focus:border-sky-400 text-xs">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-white/70 text-xs mb-1">表示名</label>
+            <input id="input-name" type="text" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-white focus:outline-none focus:border-sky-400 text-xs">
+          </div>
+          <div>
+            <label class="block text-white/70 text-xs mb-1">ハンドルID</label>
+            <input id="input-handle" type="text" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-white focus:outline-none focus:border-sky-400 text-xs">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-white/70 text-xs mb-1">自己紹介文</label>
+          <textarea id="input-bio" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-white/10 border border-white/15 text-white focus:outline-none focus:border-sky-400 text-xs"></textarea>
+        </div>
+
+        <p class="text-[11px] text-white/50 bg-white/5 p-3 rounded-xl leading-relaxed">
+          💡 <strong>GitHubでMP4や音声を追加する方法：</strong> リポジトリに <code class="text-sky-300">cover-bg.mp4</code> や <code class="text-sky-300">audio/ep01.mp3</code> をアップロードし、HTML内の <code class="text-sky-300">CONFIG</code> のパスを書き換えるだけで反映されます。
+        </p>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 mt-6 pt-4 border-t border-white/10">
+        <button id="save-settings-btn" type="button" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs transition cursor-pointer">
+          変更を適用する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知（alertの代わり） -->
+  <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-black/80 backdrop-blur-md border border-white/20 text-white text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+    <i class="fa-solid fa-check-circle text-emerald-400"></i>
+    <span id="toast-message">リンクをコピーしました！</span>
+  </div>
+
+  <!-- 音声再生用の非表示Audio要素（ポッドキャスト用 ＆ レコード用） -->
+  <audio id="podcast-audio" preload="metadata"></audio>
+  <audio id="vinyl-audio" preload="metadata"></audio>
+
+  <script>
+    /* ==========================================================================
+       【カスタマイズ設定エリア (JavaScript)】
+       GitHub上でこの部分を編集するだけで、MP4動画背景・音声ラジオ・港区楽曲・リンクを変更できます！
+       ========================================================================== */
+    const CONFIG = {
+      // 1. ロック画面（初期表示）の背景設定
+      // ▼ GitHubに cover-bg.mp4 をアップロードしたら、coverVideo に "./cover-bg.mp4" と記入してください
+      coverImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop",
+      coverVideo: "", // 例: "./cover-bg.mp4" （空欄 "" の場合は coverImage を表示）
+      
+      // 2. ホーム画面の背景設定
+      // ▼ GitHubに home-bg.mp4 をアップロードしたら、homeVideo に "./home-bg.mp4" と記入してください
+      homeImage: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop",
+      homeVideo: "", // 例: "./home-bg.mp4" （空欄 "" の場合は homeImage を表示）
+      
+      // 3. プロフィール情報（ロック画面＆ホーム画面に表示）
+      profile: {
+        name: "大阪市港区ポータル",
+        handle: "@osaka_minatoku",
+        bio: "ベイエリア・弁天町・朝潮橋・大阪港の魅力を発信中！音声ラジオや港区ゆかりのサウンドも配信しています⚓️✨",
+        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop"
+      },
+
+      // 4. 音声配信（ポッドキャスト）のエピソード一覧
+      // ▼ GitHubに音声ファイル（例: ./audio/ep01.mp3）をアップして audioUrl に指定すると定期配信できます
+      podcastShowName: "みなとくボイスラジオ / @osaka_minatoku",
+      podcastEpisodes: [
+        {
+          title: "#01 弁天町・朝潮橋エリアの最新スポット散歩",
+          date: "2026.12.11 配信",
+          audioUrl: "", // 例: "./audio/ep01.mp3" （空欄時はプレビュー用デモ音声が流れます）
+          duration: "03:20"
+        },
+        {
+          title: "#02 天保山・大阪港の夕日とおすすめグルメ特集",
+          date: "2026.12.04 配信",
+          audioUrl: "", // 例: "./audio/ep02.mp3"
+          duration: "04:15"
+        },
+        {
+          title: "#03 港区ローカルイベント＆週末おでかけ情報",
+          date: "2026.11.27 配信",
+          audioUrl: "", // 例: "./audio/ep03.mp3"
+          duration: "02:50"
+        }
+      ],
+
+      // 5. アナログレコードプレーヤー（港区関連楽曲）のトラック一覧
+      // ▼ GitHubに楽曲ファイル（例: ./music/track01.mp3）をアップして audioUrl に指定できます
+      vinylTracks: [
+        {
+          title: "Tempozan Sunset Cruise",
+          artist: "Osaka Bay Lo-Fi · 港区サウンドアーカイブ",
+          audioUrl: "", // 例: "./music/tempozan-sunset.mp3" （空欄時はデモメロディが流れます）
+          duration: "02:45",
+          labelGradient: "linear-gradient(135deg, #f59e0b 0%, #e11d48 100%)"
+        },
+        {
+          title: "Bentencho Night Express",
+          artist: "Minato City Beats · 港区サウンドアーカイブ",
+          audioUrl: "", // 例: "./music/bentencho-night.mp3"
+          duration: "03:10",
+          labelGradient: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)"
+        },
+        {
+          title: "Osaka Port Morning Breeze",
+          artist: "Harbor Acoustic · 港区サウンドアーカイブ",
+          audioUrl: "", // 例: "./music/osaka-port-breeze.mp3"
+          duration: "02:30",
+          labelGradient: "linear-gradient(135deg, #10b981 0%, #0d9488 100%)"
+        }
+      ]
+    };
+
+    // 6. ホーム画面に並ぶアプリアイコン一覧
+    // iconType: 'fa' (FontAwesomeクラス), 'emoji' (絵文字), 'image' (画像URL)
+    const LINKS = [
+      {
+        title: "港区マップ",
+        url: "https://maps.google.com/?q=大阪市港区",
+        iconType: "fa",
+        icon: "fa-solid fa-map-location-dot",
+        bg: "linear-gradient(135deg, #34D399 0%, #059669 100%)",
+        color: "#ffffff",
+        badge: "NEW"
+      },
+      {
+        title: "X (Twitter)",
+        url: "https://x.com/osaka_minatoku",
+        iconType: "fa",
+        icon: "fa-brands fa-x-twitter",
+        bg: "#0f1419",
+        color: "#ffffff",
+        badge: "1"
+      },
+      {
+        title: "Instagram",
+        url: "https://instagram.com",
+        iconType: "fa",
+        icon: "fa-brands fa-instagram",
+        bg: "linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
+        color: "#ffffff"
+      },
+      {
+        title: "YouTube",
+        url: "https://youtube.com",
+        iconType: "fa",
+        icon: "fa-brands fa-youtube",
+        bg: "#FF0000",
+        color: "#ffffff"
+      },
+      {
+        title: "グルメ特集",
+        url: "https://example.com/gourmet",
+        iconType: "fa",
+        icon: "fa-solid fa-utensils",
+        bg: "linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%)",
+        color: "#ffffff",
+        badge: "3"
+      },
+      {
+        title: "ベイエリア観光",
+        url: "https://example.com/bayarea",
+        iconType: "fa",
+        icon: "fa-solid fa-ferry",
+        bg: "#0096FA",
+        color: "#ffffff"
+      },
+      {
+        title: "note 記事",
+        url: "https://note.com",
+        iconType: "fa",
+        icon: "fa-solid fa-book-open",
+        bg: "#41C9B4",
+        color: "#ffffff"
+      },
+      {
+        title: "TikTok",
+        url: "https://tiktok.com",
+        iconType: "fa",
+        icon: "fa-brands fa-tiktok",
+        bg: "#111111",
+        color: "#ffffff"
+      }
+    ];
+
+    // 7. 画面下部のDock（固定ドック）に配置する主要リンク
+    const DOCK_LINKS = [
+      {
+        title: "お問い合わせ",
+        url: "mailto:info@example.com",
+        iconType: "fa",
+        icon: "fa-solid fa-envelope",
+        bg: "linear-gradient(135deg, #38BDF8 0%, #0284C7 100%)",
+        color: "#ffffff"
+      },
+      {
+        title: "公式サイト",
+        url: "https://example.com",
+        iconType: "fa",
+        icon: "fa-solid fa-compass",
+        bg: "linear-gradient(135deg, #60A5FA 0%, #2563EB 100%)",
+        color: "#ffffff"
+      },
+      {
+        title: "LINE公式",
+        url: "https://line.me",
+        iconType: "fa",
+        icon: "fa-brands fa-line",
+        bg: "#06C755",
+        color: "#ffffff",
+        badge: "1"
+      },
+      {
+        title: "Spotify",
+        url: "https://spotify.com",
+        iconType: "fa",
+        icon: "fa-brands fa-spotify",
+        bg: "#1DB954",
+        color: "#ffffff"
+      }
+    ];
+
+    /* ==========================================================================
+       アプリケーションロジック
+       ========================================================================== */
+    let isUnlocked = false;
+    let touchStartY = 0;
+    let touchCurrentY = 0;
+    let isDraggingLock = false;
+
+    const lockScreen = document.getElementById('lock-screen');
+    const homeScrollArea = document.getElementById('home-scroll-area');
+    const appGrid = document.getElementById('app-grid');
+    const dockContainer = document.getElementById('dock-container');
+    const coverBgVideo = document.getElementById('cover-bg-video');
+    const homeBgVideo = document.getElementById('home-bg-video');
+
+    // 壁紙（静止画 & MP4動画）・プロフィール反映関数
+    function applyConfig() {
+      document.documentElement.style.setProperty('--lock-wallpaper', `url('${CONFIG.coverImage}')`);
+      document.documentElement.style.setProperty('--home-wallpaper', `url('${CONFIG.homeImage}')`);
+
+      // ロック画面 MP4動画の制御
+      if (CONFIG.coverVideo && CONFIG.coverVideo.trim() !== "") {
+        coverBgVideo.src = CONFIG.coverVideo.trim();
+        coverBgVideo.classList.remove('hidden');
+        coverBgVideo.play().catch(() => {});
+      } else {
+        coverBgVideo.pause();
+        coverBgVideo.removeAttribute('src');
+        coverBgVideo.classList.add('hidden');
+      }
+
+      // ホーム画面 MP4動画の制御
+      if (CONFIG.homeVideo && CONFIG.homeVideo.trim() !== "") {
+        homeBgVideo.src = CONFIG.homeVideo.trim();
+        homeBgVideo.classList.remove('hidden');
+        homeBgVideo.play().catch(() => {});
+      } else {
+        homeBgVideo.pause();
+        homeBgVideo.removeAttribute('src');
+        homeBgVideo.classList.add('hidden');
+      }
+      
+      document.getElementById('profile-name').textContent = CONFIG.profile.name;
+      document.getElementById('profile-handle').textContent = CONFIG.profile.handle;
+      document.getElementById('home-handle-tag').textContent = CONFIG.profile.handle;
+      document.getElementById('profile-bio').textContent = CONFIG.profile.bio;
+      document.getElementById('profile-avatar').src = CONFIG.profile.avatar;
+    }
+
+    // アプリアイコンHTML生成ヘルパー
+    function createAppIconHTML(item, index, isDock = false) {
+      const sizeClasses = isDock 
+        ? "w-14 h-14 sm:w-16 sm:h-16 md:w-[68px] md:h-[68px]" 
+        : "w-[62px] h-[62px] sm:w-[68px] sm:h-[68px] md:w-[76px] md:h-[76px]";
+      
+      const iconFontSize = isDock ? "text-2xl md:text-3xl" : "text-2xl sm:text-[26px] md:text-3xl";
+
+      let innerContent = "";
+      if (item.iconType === "image") {
+        innerContent = `<img src="${item.icon}" alt="${item.title}" class="w-full h-full object-cover rounded-[22.5%]">`;
+      } else if (item.iconType === "emoji") {
+        innerContent = `<span class="${iconFontSize} leading-none">${item.icon}</span>`;
+      } else {
+        innerContent = `<i class="${item.icon} ${iconFontSize}" style="color: ${item.color || '#fff'};"></i>`;
+      }
+
+      const badgeHTML = item.badge 
+        ? `<span class="notification-badge absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#FF3B30] text-white text-[11px] font-bold flex items-center justify-center leading-none z-10">${item.badge}</span>`
+        : "";
+
+      const animDelay = isDock ? 0 : index * 35;
+
+      return `
+        <a href="${item.url}" target="_blank" rel="noopener noreferrer" 
+           title="${item.title}"
+           style="animation-delay: ${animDelay}ms;"
+           class="app-item ${isDock ? '' : 'app-item-anim'} group flex flex-col items-center justify-start focus:outline-none cursor-pointer">
+          <div class="relative ${sizeClasses} app-squircle flex items-center justify-center" style="background: ${item.bg};">
+            ${innerContent}
+            ${badgeHTML}
+          </div>
+          ${!isDock ? `
+            <span class="app-label mt-1.5 text-[11px] sm:text-xs font-medium text-white text-center leading-tight line-clamp-1 max-w-[76px] sm:max-w-[84px]">
+              ${item.title}
+            </span>
+          ` : ''}
+        </a>
+      `;
+    }
+
+    // グリッドとDockのレンダリング
+    function renderApps() {
+      appGrid.innerHTML = LINKS.map((item, idx) => createAppIconHTML(item, idx, false)).join('');
+      dockContainer.innerHTML = DOCK_LINKS.map((item, idx) => createAppIconHTML(item, idx, true)).join('');
+    }
+
+    // ロック解除（ホーム画面へ遷移）
+    function unlockScreen() {
+      if (isUnlocked) return;
+      isUnlocked = true;
+      lockScreen.style.transform = '';
+      lockScreen.style.opacity = '';
+      document.body.classList.add('unlocked');
+    }
+
+    // ロック画面へ戻る
+    function lockBackScreen() {
+      if (!isUnlocked) return;
+      isUnlocked = false;
+      document.body.classList.remove('unlocked');
+      // スクロール位置をリセット
+      homeScrollArea.scrollTop = 0;
+    }
+
+    // リアルタイム時計更新
+    function updateClock() {
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hours}:${minutes}`;
+
+      const days = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+      const shortDays = ['日', '月', '火', '水', '木', '金', '土'];
+      const month = now.getMonth() + 1;
+      const date = now.getDate();
+      const day = days[now.getDay()];
+      const shortDay = shortDays[now.getDay()];
+
+      document.getElementById('lock-time').textContent = timeStr;
+      document.getElementById('status-time').textContent = timeStr;
+      document.getElementById('lock-date').textContent = `${month}月${date}日 ${day}`;
+      document.getElementById('status-date').textContent = `${month}月${date}日(${shortDay})`;
+    }
+
+    // トースト表示
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    /* ==========================================================================
+       スワイプ・スクロール・マウスドラッグによるインタラクティブ遷移
+       ========================================================================== */
+    // 1. ロック画面のタッチスワイプ操作（指に追従して上にスライド）
+    lockScreen.addEventListener('touchstart', (e) => {
+      if (isUnlocked) return;
+      touchStartY = e.touches[0].clientY;
+      touchCurrentY = touchStartY;
+      isDraggingLock = true;
+      lockScreen.style.transition = 'none';
+    }, { passive: true });
+
+    lockScreen.addEventListener('touchmove', (e) => {
+      if (!isDraggingLock || isUnlocked) return;
+      touchCurrentY = e.touches[0].clientY;
+      const deltaY = touchCurrentY - touchStartY;
+      // 上方向へのスワイプのみ追従
+      if (deltaY < 0) {
+        const progress = Math.min(Math.abs(deltaY) / (window.innerHeight * 0.45), 1);
+        lockScreen.style.transform = `translateY(${deltaY}px)`;
+        lockScreen.style.opacity = `${1 - progress * 0.4}`;
+      }
+    }, { passive: true });
+
+    lockScreen.addEventListener('touchend', () => {
+      if (!isDraggingLock || isUnlocked) return;
+      isDraggingLock = false;
+      lockScreen.style.transition = '';
+      const deltaY = touchCurrentY - touchStartY;
+
+      // 60px以上上にスワイプしたらホーム画面へ遷移
+      if (deltaY < -60) {
+        unlockScreen();
+      } else {
+        // 元の位置へバウンスバック
+        lockScreen.style.transform = '';
+        lockScreen.style.opacity = '';
+      }
+    });
+
+    // 2. PCマウスドラッグ対応（ロック画面を上にドラッグしても開ける）
+    let mouseStartY = 0;
+    let isMouseDragging = false;
+
+    lockScreen.addEventListener('mousedown', (e) => {
+      if (isUnlocked) return;
+      mouseStartY = e.clientY;
+      isMouseDragging = true;
+      lockScreen.style.transition = 'none';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isMouseDragging || isUnlocked) return;
+      const deltaY = e.clientY - mouseStartY;
+      if (deltaY < 0) {
+        const progress = Math.min(Math.abs(deltaY) / (window.innerHeight * 0.45), 1);
+        lockScreen.style.transform = `translateY(${deltaY}px)`;
+        lockScreen.style.opacity = `${1 - progress * 0.4}`;
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!isMouseDragging || isUnlocked) return;
+      isMouseDragging = false;
+      lockScreen.style.transition = '';
+      const deltaY = e.clientY - mouseStartY;
+      if (deltaY < -50) {
+        unlockScreen();
+      } else {
+        lockScreen.style.transform = '';
+        lockScreen.style.opacity = '';
+      }
+    });
+
+    // 3. マウスホイール / トラックパッドのスクロール検知
+    let wheelAccumulator = 0;
+    let wheelResetTimer = null;
+
+    window.addEventListener('wheel', (e) => {
+      // モーダルが開いている時は無視
+      if (!document.getElementById('settings-modal').classList.contains('hidden')) return;
+
+      clearTimeout(wheelResetTimer);
+      wheelResetTimer = setTimeout(() => { wheelAccumulator = 0; }, 200);
+
+      if (!isUnlocked) {
+        // 下にスクロール（画面を上へ送る動き）でロック解除
+        if (e.deltaY > 15) {
+          unlockScreen();
+        }
+      } else {
+        // ホーム画面が一番上までスクロールされている状態で、さらに上へスクロールしたらロック画面へ戻る
+        if (homeScrollArea.scrollTop <= 0 && e.deltaY < -25) {
+          wheelAccumulator += e.deltaY;
+          if (wheelAccumulator < -70) {
+            wheelAccumulator = 0;
+            lockBackScreen();
+          }
+        }
+      }
+    }, { passive: true });
+
+    // 4. ホーム画面の一番上から下へ引っ張るスワイプでロック画面に戻る
+    let homeTouchStartY = 0;
+    homeScrollArea.addEventListener('touchstart', (e) => {
+      homeTouchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    homeScrollArea.addEventListener('touchend', (e) => {
+      if (!isUnlocked) return;
+      const deltaY = e.changedTouches[0].clientY - homeTouchStartY;
+      if (homeScrollArea.scrollTop <= 0 && deltaY > 90) {
+        lockBackScreen();
+      }
+    }, { passive: true });
+
+    // クリックボタンイベント
+    document.getElementById('unlock-trigger').addEventListener('click', unlockScreen);
+    document.getElementById('lock-btn').addEventListener('click', lockBackScreen);
+
+    // URL共有（クリップボードコピー）
+    document.getElementById('copy-url-btn').addEventListener('click', () => {
+      const dummy = document.createElement('input');
+      document.body.appendChild(dummy);
+      dummy.value = window.location.href;
+      dummy.select();
+      try {
+        document.execCommand('copy');
+        showToast('ページのURLをコピーしました！');
+      } catch (err) {
+        showToast('URLのコピーに失敗しました');
+      }
+      document.body.removeChild(dummy);
+    });
+
+    /* ==========================================================================
+       音声配信（ポッドキャスト）＆ アナログレコードプレーヤー 制御ロジック
+       ========================================================================== */
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    // 実ファイル(audioUrl)が未設定の場合でもUI動作を確認できるWeb Audio APIデモ音源生成
+    let demoAudioCtx = null;
+    let demoTimer = null;
+    let demoElapsed = 0;
+
+    function stopDemoAudio() {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+      }
+    }
+
+    function playDemoTone(type, onTick, totalSec = 30) {
+      stopDemoAudio();
+      try {
+        if (!demoAudioCtx) {
+          demoAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (demoAudioCtx.state === 'suspended') {
+          demoAudioCtx.resume();
+        }
+        // 優しいチャイム音を1回だけ鳴らす
+        const osc = demoAudioCtx.createOscillator();
+        const gain = demoAudioCtx.createGain();
+        osc.type = type === 'vinyl' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(type === 'vinyl' ? 329.63 : 440, demoAudioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(type === 'vinyl' ? 493.88 : 554.37, demoAudioCtx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.06, demoAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, demoAudioCtx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(demoAudioCtx.destination);
+        osc.start();
+        osc.stop(demoAudioCtx.currentTime + 0.65);
+      } catch (e) {}
+
+      demoTimer = setInterval(() => {
+        demoElapsed += 0.25;
+        if (demoElapsed >= totalSec) demoElapsed = 0;
+        onTick(demoElapsed, totalSec);
+      }, 250);
+    }
+
+    // --- 1. ポッドキャストウィジェット制御 ---
+    const podAudio = document.getElementById('podcast-audio');
+    const podPlayBtn = document.getElementById('pod-play-btn');
+    const podPlayIcon = document.getElementById('pod-play-icon');
+    const podSeek = document.getElementById('pod-seek');
+    const podCurrentTime = document.getElementById('pod-current-time');
+    const podDuration = document.getElementById('pod-duration');
+    const podEpSelect = document.getElementById('pod-episode-select');
+    const podLiveDot = document.getElementById('pod-live-dot');
+    const podStatusHint = document.getElementById('pod-status-hint');
+
+    let currentPodIndex = 0;
+    let isPodPlaying = false;
+
+    function initPodcastWidget() {
+      document.getElementById('pod-show-name').textContent = CONFIG.podcastShowName;
+      podEpSelect.innerHTML = CONFIG.podcastEpisodes.map((ep, idx) => 
+        `<option value="${idx}" class="bg-slate-900 text-white">${ep.title}</option>`
+      ).join('');
+      loadPodcastEpisode(0, false);
+    }
+
+    function loadPodcastEpisode(index, autoPlay = false) {
+      currentPodIndex = index;
+      const ep = CONFIG.podcastEpisodes[index];
+      if (!ep) return;
+
+      pausePodcast();
+      demoElapsed = 0;
+      podSeek.value = 0;
+      podCurrentTime.textContent = "00:00";
+      podDuration.textContent = ep.duration || "03:00";
+      document.getElementById('pod-ep-title').textContent = ep.title;
+      document.getElementById('pod-ep-date').textContent = ep.date;
+      podEpSelect.value = index;
+
+      if (ep.audioUrl && ep.audioUrl.trim() !== "") {
+        podAudio.src = ep.audioUrl.trim();
+        podStatusHint.textContent = "配信音声準備完了";
+      } else {
+        podAudio.removeAttribute('src');
+        podStatusHint.textContent = "デモ再生モード（MP3未設定）";
+      }
+
+      if (autoPlay) playPodcast();
+    }
+
+    function playPodcast() {
+      // レコード側が再生中なら停止（音声の排他制御）
+      if (isVinylPlaying) pauseVinyl();
+
+      const ep = CONFIG.podcastEpisodes[currentPodIndex];
+      isPodPlaying = true;
+      podPlayIcon.className = "fa-solid fa-pause text-sm";
+      podLiveDot.classList.remove('hidden');
+
+      if (ep && ep.audioUrl && ep.audioUrl.trim() !== "") {
+        podAudio.play().catch(() => {
+          showToast("音声ファイルの読み込みを確認してください");
+          pausePodcast();
+        });
+        podStatusHint.textContent = "再生中...";
+      } else {
+        podStatusHint.textContent = "デモプレビュー再生中";
+        playDemoTone('podcast', (elapsed, total) => {
+          podSeek.value = (elapsed / total) * 100;
+          podCurrentTime.textContent = formatTime(elapsed);
+        }, 30);
+      }
+    }
+
+    function pausePodcast() {
+      isPodPlaying = false;
+      podPlayIcon.className = "fa-solid fa-play text-sm ml-0.5";
+      podLiveDot.classList.add('hidden');
+      podAudio.pause();
+      stopDemoAudio();
+      const ep = CONFIG.podcastEpisodes[currentPodIndex];
+      podStatusHint.textContent = (ep && ep.audioUrl) ? "一時停止中" : "タップして音声を再生";
+    }
+
+    podPlayBtn.addEventListener('click', () => {
+      isPodPlaying ? pausePodcast() : playPodcast();
+    });
+
+    podEpSelect.addEventListener('change', (e) => {
+      loadPodcastEpisode(Number(e.target.value), true);
+    });
+
+    podAudio.addEventListener('timeupdate', () => {
+      if (!podAudio.duration) return;
+      podSeek.value = (podAudio.currentTime / podAudio.duration) * 100;
+      podCurrentTime.textContent = formatTime(podAudio.currentTime);
+      podDuration.textContent = formatTime(podAudio.duration);
+    });
+
+    podAudio.addEventListener('ended', pausePodcast);
+
+    podSeek.addEventListener('input', (e) => {
+      const pct = Number(e.target.value) / 100;
+      if (podAudio.duration) {
+        podAudio.currentTime = pct * podAudio.duration;
+      } else {
+        demoElapsed = pct * 30;
+        podCurrentTime.textContent = formatTime(demoElapsed);
+      }
+    });
+
+    // --- 2. アナログレコードプレーヤー制御 ---
+    const vinylAudio = document.getElementById('vinyl-audio');
+    const vinylDisc = document.getElementById('vinyl-disc');
+    const vinylTonearm = document.getElementById('vinyl-tonearm');
+    const vinylLabel = document.getElementById('vinyl-label');
+    const vinylPlayBtn = document.getElementById('vinyl-play-btn');
+    const vinylPlayIcon = document.getElementById('vinyl-play-icon');
+    const vinylSeek = document.getElementById('vinyl-seek');
+    const vinylCurrentTime = document.getElementById('vinyl-current-time');
+    const vinylDuration = document.getElementById('vinyl-duration');
+
+    let currentVinylIndex = 0;
+    let isVinylPlaying = false;
+
+    function loadVinylTrack(index, autoPlay = false) {
+      const total = CONFIG.vinylTracks.length;
+      currentVinylIndex = (index + total) % total;
+      const track = CONFIG.vinylTracks[currentVinylIndex];
+      if (!track) return;
+
+      pauseVinyl();
+      demoElapsed = 0;
+      vinylSeek.value = 0;
+      vinylCurrentTime.textContent = "00:00";
+      vinylDuration.textContent = track.duration || "02:45";
+      document.getElementById('vinyl-track-title').textContent = track.title;
+      document.getElementById('vinyl-track-artist').textContent = track.artist;
+      document.getElementById('vinyl-track-num').textContent = `SIDE A · ${currentVinylIndex + 1}/${total}`;
+      if (track.labelGradient) {
+        vinylLabel.style.background = track.labelGradient;
+      }
+
+      if (track.audioUrl && track.audioUrl.trim() !== "") {
+        vinylAudio.src = track.audioUrl.trim();
+      } else {
+        vinylAudio.removeAttribute('src');
+      }
+
+      if (autoPlay) playVinyl();
+    }
+
+    function playVinyl() {
+      // ポッドキャスト側が再生中なら停止（音声の排他制御）
+      if (isPodPlaying) pausePodcast();
+
+      const track = CONFIG.vinylTracks[currentVinylIndex];
+      isVinylPlaying = true;
+      vinylPlayIcon.className = "fa-solid fa-pause text-xs";
+      vinylDisc.classList.add('is-playing');
+      vinylTonearm.classList.add('is-playing');
+
+      if (track && track.audioUrl && track.audioUrl.trim() !== "") {
+        vinylAudio.play().catch(() => {
+          showToast("楽曲ファイルの読み込みを確認してください");
+          pauseVinyl();
+        });
+      } else {
+        playDemoTone('vinyl', (elapsed, total) => {
+          vinylSeek.value = (elapsed / total) * 100;
+          vinylCurrentTime.textContent = formatTime(elapsed);
+        }, 30);
+      }
+    }
+
+    function pauseVinyl() {
+      isVinylPlaying = false;
+      vinylPlayIcon.className = "fa-solid fa-play text-xs ml-0.5";
+      vinylDisc.classList.remove('is-playing');
+      vinylTonearm.classList.remove('is-playing');
+      vinylAudio.pause();
+      stopDemoAudio();
+    }
+
+    vinylPlayBtn.addEventListener('click', () => {
+      isVinylPlaying ? pauseVinyl() : playVinyl();
+    });
+
+    document.getElementById('vinyl-prev-btn').addEventListener('click', () => {
+      loadVinylTrack(currentVinylIndex - 1, isVinylPlaying);
+    });
+
+    document.getElementById('vinyl-next-btn').addEventListener('click', () => {
+      loadVinylTrack(currentVinylIndex + 1, isVinylPlaying);
+    });
+
+    vinylAudio.addEventListener('timeupdate', () => {
+      if (!vinylAudio.duration) return;
+      vinylSeek.value = (vinylAudio.currentTime / vinylAudio.duration) * 100;
+      vinylCurrentTime.textContent = formatTime(vinylAudio.currentTime);
+      vinylDuration.textContent = formatTime(vinylAudio.duration);
+    });
+
+    vinylAudio.addEventListener('ended', () => {
+      loadVinylTrack(currentVinylIndex + 1, true);
+    });
+
+    vinylSeek.addEventListener('input', (e) => {
+      const pct = Number(e.target.value) / 100;
+      if (vinylAudio.duration) {
+        vinylAudio.currentTime = pct * vinylAudio.duration;
+      } else {
+        demoElapsed = pct * 30;
+        vinylCurrentTime.textContent = formatTime(demoElapsed);
+      }
+    });
+
+    /* ==========================================================================
+       カスタマイズモーダルの制御
+       ========================================================================== */
+    const settingsModal = document.getElementById('settings-modal');
+    const inputCoverUrl = document.getElementById('input-cover-url');
+    const inputCoverVideo = document.getElementById('input-cover-video');
+    const inputName = document.getElementById('input-name');
+    const inputHandle = document.getElementById('input-handle');
+    const inputBio = document.getElementById('input-bio');
+
+    document.getElementById('open-settings-btn').addEventListener('click', () => {
+      inputCoverUrl.value = CONFIG.coverImage;
+      inputCoverVideo.value = CONFIG.coverVideo || "";
+      inputName.value = CONFIG.profile.name;
+      inputHandle.value = CONFIG.profile.handle;
+      inputBio.value = CONFIG.profile.bio;
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    });
+
+    document.getElementById('close-settings-btn').addEventListener('click', () => {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    });
+
+    document.querySelectorAll('.preset-bg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        inputCoverUrl.value = btn.dataset.url;
+      });
+    });
+
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+      if (inputCoverUrl.value.trim()) {
+        CONFIG.coverImage = inputCoverUrl.value.trim();
+        CONFIG.homeImage = inputCoverUrl.value.trim();
+      }
+      CONFIG.coverVideo = inputCoverVideo.value.trim();
+      if (inputName.value.trim()) CONFIG.profile.name = inputName.value.trim();
+      if (inputHandle.value.trim()) CONFIG.profile.handle = inputHandle.value.trim();
+      if (inputBio.value.trim()) CONFIG.profile.bio = inputBio.value.trim();
+
+      applyConfig();
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+      showToast('デザインを更新しました！');
+    });
+
+    // 初期化実行
+    applyConfig();
+    renderApps();
+    initPodcastWidget();
+    loadVinylTrack(0, false);
+    updateClock();
+    setInterval(updateClock, 10000);
+  </script>
+</body>
+</html>
