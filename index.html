@@ -676,6 +676,21 @@
       ]
     };
 
+(() => {
+  const lockVideo = document.getElementById("lock-bg-video");
+  if (!lockVideo || typeof CONFIG === "undefined") return;
+
+  if (CONFIG.coverVideo && CONFIG.coverVideo.trim() !== "") {
+    lockVideo.src = CONFIG.coverVideo.trim();
+    lockVideo.style.display = "block";
+    lockVideo.load();
+    lockVideo.play().catch(() => {});
+  } else {
+    lockVideo.removeAttribute("src");
+    lockVideo.style.display = "none";
+  }
+})();
+    
     // 6. ホーム画面に並ぶアプリアイコン一覧
     // iconType: 'fa' (FontAwesomeクラス), 'emoji' (絵文字), 'image' (画像URL)
     const LINKS = [
