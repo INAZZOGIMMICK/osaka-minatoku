@@ -328,8 +328,8 @@
       <!-- 右側：Wi-Fi・バッテリー・カスタマイズボタン -->
       <div class="flex items-center gap-2.5">
         <!-- 目立たない設定（プレビュー編集）ボタン -->
-        <button id="open-settings-btn" type="button" title="壁紙・リンクをカスタマイズ" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md flex items-center justify-center transition cursor-pointer">
-          <i class="fa-solid fa-sliders text-xs"></i>
+        <button id="open-settings-btn" type="button" title="プロフィール・設定" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md flex items-center justify-center overflow-hidden transition cursor-pointer">
+          <i class="fa-solid fa-user text-xs"></i>
         </button>
         <i class="fa-solid fa-signal text-[11px]"></i>
         <i class="fa-solid fa-wifi text-[11px]"></i>
@@ -344,7 +344,7 @@
     <div id="home-scroll-area" class="flex-1 w-full overflow-y-auto no-scrollbar px-5 sm:px-8 md:px-14 lg:px-20 pt-3 md:pt-6 pb-4 flex flex-col items-center">
       
       <!-- iPadOS / iOS ウィジェット風プロフィールカード -->
-      <div class="w-full max-w-5xl mb-5 md:mb-6">
+      <div class="w-full max-w-5xl mb-5 md:mb-6" style="display: none;">
         <div class="w-full rounded-[24px] md:rounded-[28px] bg-white/20 backdrop-blur-xl border border-white/25 p-4 md:p-5 shadow-lg flex flex-col md:flex-row items-center md:justify-between gap-4">
           <div class="flex items-center gap-3.5 md:gap-4 w-full md:w-auto">
             <img id="profile-avatar" src=" https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=400&auto=format&fit=crop" alt="Avatar" class="w-14 h-14 md:w-16 md:h-16 rounded-2xl object-cover border-2 border-white/50 shadow-md shrink-0">
@@ -375,57 +375,10 @@
            ====================================================================== -->
       <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
         
-        <!-- ウィジェット①：音声配信（ポッドキャスト）ウィジェット -->
-        <section aria-label="音声配信ポッドキャスト" class="rounded-[26px] bg-slate-900/45 backdrop-blur-2xl border border-white/25 p-4 sm:p-5 shadow-xl flex flex-col justify-between">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <!-- 番組アートワーク -->
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-md shrink-0 relative overflow-hidden border border-white/30">
-                <i class="fa-solid fa-podcast text-white text-2xl"></i>
-                <span id="pod-live-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-sky-400/25 text-sky-200 border border-sky-300/30">
-                    VOICE RADIO
-                  </span>
-                  <span id="pod-ep-date" class="text-[11px] text-white/70 truncate">2026.12.11 配信</span>
-                </div>
-                <h2 id="pod-ep-title" class="text-sm sm:text-base font-bold text-white truncate mt-1">
-                  #01 弁天町・朝潮橋エリアの最新スポット散歩
-                </h2>
-                <p id="pod-show-name" class="text-xs text-white/75 truncate">
-                  みなとくボイスラジオ / @osaka_minatoku
-                </p>
-              </div>
-            </div>
-
-            <!-- 再生 / 一時停止ボタン -->
-            <button id="pod-play-btn" type="button" aria-label="ポッドキャスト再生・一時停止" class="w-11 h-11 rounded-full bg-white text-slate-900 hover:scale-105 active:scale-95 transition flex items-center justify-center shadow-lg shrink-0 cursor-pointer">
-              <i id="pod-play-icon" class="fa-solid fa-play text-sm ml-0.5"></i>
-            </button>
-          </div>
-
-          <!-- シークバー＆時間表示 -->
-          <div class="mt-4">
-            <input id="pod-seek" type="range" min="0" max="100" value="0" step="0.1" class="ios-slider w-full cursor-pointer">
-            <div class="flex items-center justify-between text-[11px] text-white/75 mt-1 font-mono">
-              <span id="pod-current-time">00:00</span>
-              <span id="pod-status-hint" class="text-[10px] text-sky-200/90 font-sans">タップして音声を再生</span>
-              <span id="pod-duration">03:20</span>
-            </div>
-          </div>
-
-          <!-- エピソード選択バー（定期配信の過去回切り替え） -->
-          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 text-xs text-white/80 shrink-0">
-              <i class="fa-solid fa-list-ul text-[11px] text-sky-300"></i>
-              <span>配信回:</span>
-            </div>
-            <select id="pod-episode-select" aria-label="エピソードを選択" class="flex-1 min-w-0 bg-white/15 hover:bg-white/20 text-white text-xs rounded-xl px-2.5 py-1.5 border border-white/15 focus:outline-none cursor-pointer truncate">
-              <!-- JSでエピソード一覧を生成 -->
-            </select>
-          </div>
+        <!-- ウィジェット①：音声配信（stand.fm iframe 埋め込み枠） -->
+        <section aria-label="音声配信ポッドキャスト" class="rounded-[26px] bg-slate-900/45 backdrop-blur-2xl border border-white/25 p-3 sm:p-4 shadow-xl flex flex-col justify-center overflow-hidden">
+          <!-- ▼ ここに stand.fm の共有・埋め込みからコピーした <iframe> コードを貼り付けてください -->
+          <iframe src="https://stand.fm/embed/episodes/ここにエピソードIDを入れる" width="100%" height="152" frameborder="0" allowtransparency="true" allow="encrypted-media" class="rounded-2xl w-full"></iframe>
         </section>
 
         <!-- ウィジェット②：アナログレコードプレーヤー（港区関連楽曲配信） -->
@@ -1118,113 +1071,7 @@
       }, 250);
     }
 
-    // --- 1. ポッドキャストウィジェット制御 ---
-    const podAudio = document.getElementById('podcast-audio');
-    const podPlayBtn = document.getElementById('pod-play-btn');
-    const podPlayIcon = document.getElementById('pod-play-icon');
-    const podSeek = document.getElementById('pod-seek');
-    const podCurrentTime = document.getElementById('pod-current-time');
-    const podDuration = document.getElementById('pod-duration');
-    const podEpSelect = document.getElementById('pod-episode-select');
-    const podLiveDot = document.getElementById('pod-live-dot');
-    const podStatusHint = document.getElementById('pod-status-hint');
-
-    let currentPodIndex = 0;
-    let isPodPlaying = false;
-
-    function initPodcastWidget() {
-      document.getElementById('pod-show-name').textContent = CONFIG.podcastShowName;
-      podEpSelect.innerHTML = CONFIG.podcastEpisodes.map((ep, idx) => 
-        `<option value="${idx}" class="bg-slate-900 text-white">${ep.title}</option>`
-      ).join('');
-      loadPodcastEpisode(0, false);
-    }
-
-    function loadPodcastEpisode(index, autoPlay = false) {
-      currentPodIndex = index;
-      const ep = CONFIG.podcastEpisodes[index];
-      if (!ep) return;
-
-      pausePodcast();
-      demoElapsed = 0;
-      podSeek.value = 0;
-      podCurrentTime.textContent = "00:00";
-      podDuration.textContent = ep.duration || "03:00";
-      document.getElementById('pod-ep-title').textContent = ep.title;
-      document.getElementById('pod-ep-date').textContent = ep.date;
-      podEpSelect.value = index;
-
-      if (ep.audioUrl && ep.audioUrl.trim() !== "") {
-        podAudio.src = ep.audioUrl.trim();
-        podStatusHint.textContent = "配信音声準備完了";
-      } else {
-        podAudio.removeAttribute('src');
-        podStatusHint.textContent = "デモ再生モード（MP3未設定）";
-      }
-
-      if (autoPlay) playPodcast();
-    }
-
-    function playPodcast() {
-      // レコード側が再生中なら停止（音声の排他制御）
-      if (isVinylPlaying) pauseVinyl();
-
-      const ep = CONFIG.podcastEpisodes[currentPodIndex];
-      isPodPlaying = true;
-      podPlayIcon.className = "fa-solid fa-pause text-sm";
-      podLiveDot.classList.remove('hidden');
-
-      if (ep && ep.audioUrl && ep.audioUrl.trim() !== "") {
-        podAudio.play().catch(() => {
-          showToast("音声ファイルの読み込みを確認してください");
-          pausePodcast();
-        });
-        podStatusHint.textContent = "再生中...";
-      } else {
-        podStatusHint.textContent = "デモプレビュー再生中";
-        playDemoTone('podcast', (elapsed, total) => {
-          podSeek.value = (elapsed / total) * 100;
-          podCurrentTime.textContent = formatTime(elapsed);
-        }, 30);
-      }
-    }
-
-    function pausePodcast() {
-      isPodPlaying = false;
-      podPlayIcon.className = "fa-solid fa-play text-sm ml-0.5";
-      podLiveDot.classList.add('hidden');
-      podAudio.pause();
-      stopDemoAudio();
-      const ep = CONFIG.podcastEpisodes[currentPodIndex];
-      podStatusHint.textContent = (ep && ep.audioUrl) ? "一時停止中" : "タップして音声を再生";
-    }
-
-    podPlayBtn.addEventListener('click', () => {
-      isPodPlaying ? pausePodcast() : playPodcast();
-    });
-
-    podEpSelect.addEventListener('change', (e) => {
-      loadPodcastEpisode(Number(e.target.value), true);
-    });
-
-    podAudio.addEventListener('timeupdate', () => {
-      if (!podAudio.duration) return;
-      podSeek.value = (podAudio.currentTime / podAudio.duration) * 100;
-      podCurrentTime.textContent = formatTime(podAudio.currentTime);
-      podDuration.textContent = formatTime(podAudio.duration);
-    });
-
-    podAudio.addEventListener('ended', pausePodcast);
-
-    podSeek.addEventListener('input', (e) => {
-      const pct = Number(e.target.value) / 100;
-      if (podAudio.duration) {
-        podAudio.currentTime = pct * podAudio.duration;
-      } else {
-        demoElapsed = pct * 30;
-        podCurrentTime.textContent = formatTime(demoElapsed);
-      }
-    });
+    // --- 1. ポッドキャストウィジェット（iframe埋め込みのためJS制御不要） ---
 
     // --- 2. アナログレコードプレーヤー制御 ---
     const vinylAudio = document.getElementById('vinyl-audio');
@@ -1382,7 +1229,6 @@
     // 初期化実行
     applyConfig();
     renderApps();
-    initPodcastWidget();
     loadVinylTrack(0, false);
     updateClock();
     setInterval(updateClock, 10000);
