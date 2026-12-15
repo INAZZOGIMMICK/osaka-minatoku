@@ -325,12 +325,34 @@
         </button>
       </div>
 
-      <!-- 右側：Wi-Fi・バッテリー・プロフィールメニューボタン -->
-      <div class="relative flex items-center gap-2.5">
+      <!-- 右側：Wi-Fi・バッテリー・ポッドキャスト＆プロフィールメニューボタン -->
+      <div class="relative flex items-center gap-2">
+        <!-- 右上小さいポッドキャストメニュー開閉ボタン -->
+        <button id="open-podcast-menu-btn" type="button" title="ポッドキャスト" aria-expanded="false" aria-controls="top-podcast-popover" class="h-7 px-2.5 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md flex items-center justify-center gap-1 text-[11px] font-medium transition cursor-pointer">
+          <i class="fa-solid fa-podcast text-[10px]"></i>
+          <span>ポッドキャスト</span>
+        </button>
+
         <!-- 右上小さいプロフィールウィジェットメニュー開閉ボタン -->
         <button id="open-settings-btn" type="button" title="プロフィール" aria-expanded="false" aria-controls="top-profile-popover" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/30 backdrop-blur-md flex items-center justify-center overflow-hidden transition cursor-pointer">
           <i class="fa-solid fa-user text-xs"></i>
         </button>
+
+        <!-- 右上小さいポッドキャストウィジェットメニュー -->
+        <div id="top-podcast-popover" class="hidden absolute right-0 top-9 w-[min(92vw,360px)] rounded-[22px] bg-slate-900/90 backdrop-blur-2xl border border-white/25 p-3 shadow-2xl text-white z-50">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <span class="text-xs font-bold text-white/95 flex items-center gap-1.5">
+              <i class="fa-solid fa-podcast text-sky-400"></i>
+              <span>ポッドキャスト</span>
+            </span>
+            <button id="close-podcast-popover-btn" type="button" aria-label="ポッドキャストを閉じる" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 cursor-pointer">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+          <div class="w-full rounded-[16px] overflow-hidden bg-white">
+            <iframe src="https://listen.style/p/minatokuosaka/player?theme=light&amp;episodes=1" title="OSAKA MINATOku Podcast" scrolling="no" frameborder="0" style="display:block; margin:0; padding:0; border:none; border-radius:16px; overflow:hidden; width:100%; height:262px;"></iframe>
+          </div>
+        </div>
 
         <!-- 右上小さいプロフィールウィジェットメニュー -->
         <div id="top-profile-popover" class="hidden absolute right-0 top-9 w-72 sm:w-80 rounded-[22px] bg-slate-900/85 backdrop-blur-2xl border border-white/25 p-3.5 shadow-2xl text-white z-50">
@@ -393,19 +415,11 @@
       </div>
 
       <!-- ======================================================================
-           iOS / iPadOS ウィジェットエリア（音声配信ラジオ ＆ アナログレコードプレーヤー）
-           スマホ縦画面：上下2段スタック / iPad・PC横画面：左右2カラム並列配置
+           iOS / iPadOS ウィジェットエリア（アナログレコードプレーヤー）
            ====================================================================== -->
-      <div class="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
+      <div class="w-full max-w-5xl grid grid-cols-1 gap-4 md:gap-6 mb-6 md:mb-8">
         
-        <!-- ウィジェット①：音声配信（LISTEN 下部プレーヤーのみ表示） -->
-        <section aria-label="音声配信ポッドキャスト" class="rounded-[26px] bg-slate-900/45 backdrop-blur-2xl border border-white/25 p-3 sm:p-4 shadow-xl flex flex-col justify-center overflow-hidden">
-          <div class="w-full h-[96px] rounded-[18px] overflow-hidden relative bg-[#f3f4f6]">
-            <iframe src="https://listen.style/p/minatokuosaka/player?theme=light&amp;episodes=1" title="OSAKA MINATOku Podcast" scrolling="no" frameborder="0" style="display:block; margin:0; padding:0; border:none; width: 100%; height: 262px; margin-top: -166px;"></iframe>
-          </div>
-        </section>
-
-        <!-- ウィジェット②：アナログレコードプレーヤー（港区関連楽曲配信） -->
+        <!-- ウィジェット：アナログレコードプレーヤー（港区関連楽曲配信） -->
         <section aria-label="アナログレコードプレーヤー" class="rounded-[26px] bg-stone-900/55 backdrop-blur-2xl border border-white/25 p-4 sm:p-5 shadow-xl flex items-center justify-between gap-4 relative overflow-hidden">
           
           <!-- 左側：ターンテーブル（回転レコード盤＆トーンアーム） -->
@@ -479,22 +493,21 @@
       </div>
 
       <!-- アプリアイコングリッド
-           スマホ縦画面: grid-cols-4 (4列)
-           タブレット縦: sm:grid-cols-5 (5列)
-           iPad横・PC大画面: md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 (6〜8列のiPadOSスタイル) -->
-      <div id="app-grid" class="w-full max-w-5xl grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-x-4 gap-y-5 sm:gap-x-6 sm:gap-y-7 md:gap-x-8 md:gap-y-8 justify-items-center">
-        <!-- JavaScriptで動的にアプリアイコンを生成 -->
+           スマホ縦画面: 1ページ最大8個（4列×2行）で横スワイプページ切り替え
+           iPad・PC大画面（md以上）: 広い余白を活かして1画面にまとめて表示 -->
+      <div id="app-pages-wrapper" class="w-full max-w-5xl overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth">
+        <div id="app-grid" class="flex w-full">
+          <!-- JavaScriptでデバイス幅に応じてページ分割・アイコン生成 -->
+        </div>
       </div>
 
     </div>
 
     <!-- ページドット＆下部Dock（すりガラス風） -->
     <footer class="w-full flex flex-col items-center pb-3 md:pb-5 pt-1 px-4 z-20 shrink-0">
-      <!-- 検索 / ページインジケーター（添付画像風のピル型） -->
-      <div class="mb-3 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/20 flex items-center gap-2 text-[11px] text-white/90 shadow-sm">
+      <!-- ページインジケーター（ピル型：ページ数に応じて自動生成・タップ切替対応） -->
+      <div id="page-dots" class="mb-3 px-3.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/20 flex items-center gap-2 text-[11px] text-white/90 shadow-sm">
         <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
-        <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
-        <span class="w-1.5 h-1.5 rounded-full bg-white/40"></span>
       </div>
 
       <!-- Dockコンテナ -->
@@ -860,11 +873,96 @@
       `;
     }
 
+    // 画面幅に応じた1ページあたりの表示数判定（スマホ < 768px は8個ずつ横ページ分割、iPad/PC >= 768px は1画面に全表示）
+    const appPagesWrapper = document.getElementById('app-pages-wrapper');
+    const pageDotsContainer = document.getElementById('page-dots');
+    let currentPageIndex = 0;
+    let totalAppPages = 1;
+
+    function getItemsPerPage() {
+      // スマホ幅（768px未満）は4列×2段＝8個で1ページ、iPad・PCは1画面にまとめて表示
+      return window.innerWidth < 768 ? 8 : LINKS.length;
+    }
+
+    function goToAppPage(pageIndex) {
+      if (!appPagesWrapper) return;
+      const clamped = Math.max(0, Math.min(pageIndex, totalAppPages - 1));
+      currentPageIndex = clamped;
+      const targetLeft = clamped * appPagesWrapper.clientWidth;
+      appPagesWrapper.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      updatePageDots();
+    }
+
+    function updatePageDots() {
+      if (!pageDotsContainer) return;
+      if (totalAppPages <= 1) {
+        pageDotsContainer.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white"></span>`;
+        return;
+      }
+      pageDotsContainer.innerHTML = Array.from({ length: totalAppPages }, (_, idx) => {
+        const active = idx === currentPageIndex;
+        return `<button type="button" aria-label="${idx + 1}ページ目へ" data-page="${idx}" class="page-dot-btn w-1.5 h-1.5 rounded-full transition-all cursor-pointer ${active ? 'bg-white scale-125' : 'bg-white/40 hover:bg-white/70'}"></button>`;
+      }).join('');
+
+      pageDotsContainer.querySelectorAll('.page-dot-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          goToAppPage(Number(btn.dataset.page));
+        });
+      });
+    }
+
     // グリッドとDockのレンダリング
     function renderApps() {
-      appGrid.innerHTML = LINKS.map((item, idx) => createAppIconHTML(item, idx, false)).join('');
+      const perPage = Math.max(1, getItemsPerPage());
+      const pages = [];
+      for (let i = 0; i < LINKS.length; i += perPage) {
+        pages.push(LINKS.slice(i, i + perPage));
+      }
+      if (pages.length === 0) pages.push([]);
+
+      totalAppPages = pages.length;
+      if (currentPageIndex >= totalAppPages) currentPageIndex = 0;
+
+      appGrid.innerHTML = pages.map((pageItems, pIdx) => {
+        const iconsHTML = pageItems.map((item, idx) => createAppIconHTML(item, pIdx * perPage + idx, false)).join('');
+        return `
+          <div class="w-full shrink-0 snap-center grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-x-4 gap-y-5 sm:gap-x-6 sm:gap-y-7 md:gap-x-8 md:gap-y-8 justify-items-center content-start">
+            ${iconsHTML}
+          </div>
+        `;
+      }).join('');
+
       dockContainer.innerHTML = DOCK_LINKS.map((item, idx) => createAppIconHTML(item, idx, true)).join('');
+      updatePageDots();
+      if (appPagesWrapper) {
+        appPagesWrapper.scrollLeft = currentPageIndex * appPagesWrapper.clientWidth;
+      }
     }
+
+    if (appPagesWrapper) {
+      let scrollSyncTimer = null;
+      appPagesWrapper.addEventListener('scroll', () => {
+        clearTimeout(scrollSyncTimer);
+        scrollSyncTimer = setTimeout(() => {
+          const w = appPagesWrapper.clientWidth || 1;
+          const idx = Math.round(appPagesWrapper.scrollLeft / w);
+          if (idx !== currentPageIndex && idx >= 0 && idx < totalAppPages) {
+            currentPageIndex = idx;
+            updatePageDots();
+          }
+        }, 60);
+      }, { passive: true });
+    }
+
+    let lastIsMobile = window.innerWidth < 768;
+    window.addEventListener('resize', () => {
+      const isMobile = window.innerWidth < 768;
+      if (isMobile !== lastIsMobile) {
+        lastIsMobile = isMobile;
+        currentPageIndex = 0;
+        renderApps();
+      }
+    });
 
     // ロック解除（ホーム画面へ遷移）
     function unlockScreen() {
@@ -1223,17 +1321,50 @@
 
     const topProfilePopover = document.getElementById('top-profile-popover');
     const openSettingsBtn = document.getElementById('open-settings-btn');
+    const topPodcastPopover = document.getElementById('top-podcast-popover');
+    const openPodcastMenuBtn = document.getElementById('open-podcast-menu-btn');
+    const closePodcastPopoverBtn = document.getElementById('close-podcast-popover-btn');
+
     openSettingsBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const isHidden = topProfilePopover.classList.contains('hidden');
+      if (topPodcastPopover && !topPodcastPopover.classList.contains('hidden')) {
+        topPodcastPopover.classList.add('hidden');
+        openPodcastMenuBtn.setAttribute('aria-expanded', 'false');
+      }
       topProfilePopover.classList.toggle('hidden', !isHidden);
       openSettingsBtn.setAttribute('aria-expanded', String(isHidden));
     });
+
+    if (openPodcastMenuBtn && topPodcastPopover) {
+      openPodcastMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = topPodcastPopover.classList.contains('hidden');
+        if (!topProfilePopover.classList.contains('hidden')) {
+          topProfilePopover.classList.add('hidden');
+          openSettingsBtn.setAttribute('aria-expanded', 'false');
+        }
+        topPodcastPopover.classList.toggle('hidden', !isHidden);
+        openPodcastMenuBtn.setAttribute('aria-expanded', String(isHidden));
+      });
+    }
+
+    if (closePodcastPopoverBtn && topPodcastPopover) {
+      closePodcastPopoverBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        topPodcastPopover.classList.add('hidden');
+        openPodcastMenuBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
 
     document.addEventListener('click', (e) => {
       if (!topProfilePopover.classList.contains('hidden') && !topProfilePopover.contains(e.target) && !openSettingsBtn.contains(e.target)) {
         topProfilePopover.classList.add('hidden');
         openSettingsBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (topPodcastPopover && !topPodcastPopover.classList.contains('hidden') && !topPodcastPopover.contains(e.target) && !openPodcastMenuBtn.contains(e.target)) {
+        topPodcastPopover.classList.add('hidden');
+        openPodcastMenuBtn.setAttribute('aria-expanded', 'false');
       }
     });
 
