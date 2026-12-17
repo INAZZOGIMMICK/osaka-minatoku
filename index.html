@@ -608,9 +608,9 @@
       
       // 3. プロフィール情報（ロック画面＆ホーム画面に表示）
       profile: {
-        name: "大阪市港区ポータル",
+        name: "MINATOku SMART",
         handle: "@osaka_minatoku",
-        bio: "ベイエリア・弁天町・朝潮橋・大阪港の魅力を発信中！音声ラジオや港区ゆかりのサウンドも配信しています⚓️✨",
+        bio: "ベイエリア・弁天町・朝潮橋・大阪港の魅力の店や人物を紹介！音声ラジオや港区ゆかりのサウンドも配信しています⚓️✨",
         avatar: "avatar.png"
       },
 
@@ -641,19 +641,19 @@
       // 5. アナログレコードプレーヤー（港区関連楽曲）のトラック一覧
       // ▼ GitHubに楽曲ファイル（例: ./music/track01.mp3）をアップして audioUrl に指定できます
       vinylTracks: [
+       {
+          title: "螺旋階段",
+          artist: "MINA-T DOGG",
+          audioUrl: "track02.mp3", // 例: "./music/bentencho-night.mp3"
+          duration: "02:34",
+          labelGradient: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)"
+        },
         {
-          title: "Tempozan Sunset Cruise",
-          artist: "minato nami · 港区が好きやねん",
+          title: "港区が好きやねん",
+          artist: "minato nami",
           audioUrl: "track01.mp3", // 例: "./music/tempozan-sunset.mp3" （空欄時はデモメロディが流れます）
           duration: "02:59",
           labelGradient: "linear-gradient(135deg, #f59e0b 0%, #e11d48 100%)"
-        },
-        {
-          title: "Bentencho Night Express",
-          artist: "Minato City Beats · 港区サウンドアーカイブ",
-          audioUrl: "", // 例: "./music/bentencho-night.mp3"
-          duration: "03:10",
-          labelGradient: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)"
         },
         {
           title: "Osaka Port Morning Breeze",
