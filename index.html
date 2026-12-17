@@ -1244,9 +1244,9 @@
       if (autoPlay) playVinyl();
     }
 
-    function playVinyl() {
+        function playVinyl() {
       // ポッドキャスト側が再生中なら停止（音声の排他制御）
-      if (isPodPlaying) pausePodcast();
+      if (typeof isPodPlaying !== 'undefined' && isPodPlaying && typeof pausePodcast === 'function') pausePodcast();
 
       const track = CONFIG.vinylTracks[currentVinylIndex];
       isVinylPlaying = true;
