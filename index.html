@@ -751,7 +751,7 @@
         color: "#ffffff"
       },
       {
-        title: "公式サイト",
+        title: "公式サイト", hidden: true, // 用途未定のため非表示（削除ではなく保留）
         url: "https://example.com",
         iconType: "fa",
         icon: "fa-solid fa-compass",
@@ -768,7 +768,7 @@
         badge: "1"
       },
       {
-        title: "Spotify",
+        title: "Spotify", hidden: true, // 用途未定のため非表示（削除ではなく保留）
         url: "https://spotify.com",
         iconType: "fa",
         icon: "fa-brands fa-spotify",
@@ -934,7 +934,7 @@
         `;
       }).join('');
 
-      dockContainer.innerHTML = DOCK_LINKS.map((item, idx) => createAppIconHTML(item, idx, true)).join('');
+      dockContainer.innerHTML = DOCK_LINKS.filter((item) => !item.hidden).map((item, idx) => createAppIconHTML(item, idx, true)).join('');
       updatePageDots();
       if (appPagesWrapper) {
         appPagesWrapper.scrollLeft = currentPageIndex * appPagesWrapper.clientWidth;
